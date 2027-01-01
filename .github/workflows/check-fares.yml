@@ -1,0 +1,42 @@
+name: Check fares
+
+on:
+  schedule:
+    - cron: "17 11 * * *"   # every day around 6:17 AM New York time (7:17 in summer)
+  workflow_dispatch: {}      # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: check-fares
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test test/*.test.mjs
+      - name: Check fares
+        # To watch your trips, the check reads docs/trips.json (edited from the app).
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node scanner/scan.mjs
+      - name: Save results
+        run: |
+          git config user.name "fare-finder-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data state
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Fares for $(date -u +%Y-%m-%d)"
+          # Trips may have been edited from the phone while this ran; put our results on top.
+          git pull --rebase
+          git push
