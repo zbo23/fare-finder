@@ -153,3 +153,30 @@ test('a trip with no fares yet is checked once a day, not twice', () => {
   const far = normalizeTrip({ to: ['CNS'] }, config, NOW);
   assert.equal(checkInterval({ trip: far, obs: [], last: { status: 'no-data' }, now: NOW, cfg: config.planner }).hours, 24);
 });
+
+test('town lookup: Open-Meteo first, matching the state, then OpenStreetMap', async () => {
+  const sandbox = { fetch: null };
+  vm.runInNewContext(readFileSync(path.join(root, 'docs/places.js'), 'utf8'), sandbox);
+  const P = sandbox.FarePlaces;
+  const om = { results: [
+    { name: 'Hoboken', latitude: 51.17, longitude: 4.35, feature_code: 'PPL', country: 'Belgium', country_code: 'BE', admin1: 'Flanders' },
+    { name: 'Hoboken', latitude: 40.744, longitude: -74.032, feature_code: 'PPL', country: 'United States', country_code: 'US', admin1: 'New Jersey' },
+  ] };
+  const calls = [];
+  const fake = async (u) => {
+    calls.push(new URL(String(u)).hostname);
+    if (String(u).includes('open-meteo')) return new Response(JSON.stringify(om));
+    return new Response('[]');
+  };
+  const p = await P.geocode('Hoboken, NJ', fake);
+  assert.equal(Math.round(p.lat), 41);
+  assert.deepEqual(calls, ['geocoding-api.open-meteo.com']);
+  const broken = async (u) => {
+    calls.push(new URL(String(u)).hostname);
+    if (String(u).includes('open-meteo')) return new Response('busy', { status: 503 });
+    return new Response(JSON.stringify([{ lat: '40.7', lon: '-74.0', name: 'Hoboken' }]));
+  };
+  const q = await P.geocode('Hoboken', broken);
+  assert.equal(q.name, 'Hoboken');
+  assert.ok(calls.includes('nominatim.openstreetmap.org'));
+});

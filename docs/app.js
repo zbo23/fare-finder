@@ -309,7 +309,7 @@ async function findAirports() {
   msg.textContent = 'Finding airports…';
   const list = await loadAirports();
   const radiusMiles = Number(wf('radius').value) || 100;
-  const geocode = (q) => PLACES.osmGeocode(q).catch(() => null);
+  const geocode = (q) => PLACES.geocode(q).catch(() => null);
   try {
     const home = homeAirports();
     const from = fromText

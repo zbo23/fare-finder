@@ -1,7 +1,7 @@
 // Finds the airports for a place you type: an airport code ("JFK"), a city ("Lisbon"),
 // a state or region ("Hawaii"), a country ("Croatia") or any town ("Hoboken, NJ").
-// Uses the airport list in data/airports.json. For towns without an airport it asks
-// OpenStreetMap's free place search (nominatim.openstreetmap.org) where the town is.
+// Uses the airport list in data/airports.json. For towns without an airport it asks a free
+// place search where the town is: Open-Meteo's (GeoNames data), then OpenStreetMap's.
 (function (root) {
   const SIZE_NAME = ['major airport', 'airport', 'small airport'];
 
@@ -101,6 +101,45 @@
     return { label: place.name || raw, how: 'nearby', airports: nearby(airports, center, radiusMiles) };
   }
 
+  const US_STATES = { AL: 'alabama', AK: 'alaska', AZ: 'arizona', AR: 'arkansas', CA: 'california', CO: 'colorado', CT: 'connecticut',
+    DE: 'delaware', DC: 'district of columbia', FL: 'florida', GA: 'georgia', HI: 'hawaii', ID: 'idaho', IL: 'illinois', IN: 'indiana',
+    IA: 'iowa', KS: 'kansas', KY: 'kentucky', LA: 'louisiana', ME: 'maine', MD: 'maryland', MA: 'massachusetts', MI: 'michigan',
+    MN: 'minnesota', MS: 'mississippi', MO: 'missouri', MT: 'montana', NE: 'nebraska', NV: 'nevada', NH: 'new hampshire', NJ: 'new jersey',
+    NM: 'new mexico', NY: 'new york', NC: 'north carolina', ND: 'north dakota', OH: 'ohio', OK: 'oklahoma', OR: 'oregon', PA: 'pennsylvania',
+    RI: 'rhode island', SC: 'south carolina', SD: 'south dakota', TN: 'tennessee', TX: 'texas', UT: 'utah', VT: 'vermont', VA: 'virginia',
+    WA: 'washington', WV: 'west virginia', WI: 'wisconsin', WY: 'wyoming', PR: 'puerto rico' };
+
+  // Open-Meteo's free place search (GeoNames data). Tried first when you tap Find airports.
+  async function openMeteoGeocode(q, fetchImpl = root.fetch?.bind(root)) {
+    const [namePart, ...rest] = String(q).split(',');
+    let want = norm(rest.join(' '));
+    if (US_STATES[want.toUpperCase()]) want = US_STATES[want.toUpperCase()];
+    const url = `https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=${encodeURIComponent(namePart.trim())}`;
+    const res = await fetchImpl(url);
+    if (!res.ok) throw new Error(`place search answered ${res.status}`);
+    const list = (await res.json())?.results || [];
+    const fits = (p) => !want || [p.admin1, p.country, p.country_code, p.admin2].some((x) => norm(x) === want || (want.length > 3 && norm(x).includes(want)));
+    const p = list.find(fits) || (want ? null : list[0]);
+    if (!p) return null;
+    const area = /^(PCL|ADM1)/.test(p.feature_code || '');
+    const d = area ? 3 : 0; // a country or state: look at a wider box around its middle
+    return {
+      lat: p.latitude, lon: p.longitude, name: p.name,
+      boundingbox: area ? [p.latitude - d, p.latitude + d, p.longitude - d * 1.3, p.longitude + d * 1.3] : null,
+    };
+  }
+
+  // Tries each free place search in turn, so one being down or busy doesn't stop you.
+  async function geocode(q, fetchImpl) {
+    for (const fn of [openMeteoGeocode, osmGeocode]) {
+      try {
+        const p = await fn(q, fetchImpl);
+        if (p) return p;
+      } catch { /* try the next one */ }
+    }
+    return null;
+  }
+
   // OpenStreetMap's free place search. Only called when you tap Find airports.
   async function osmGeocode(q, fetchImpl = root.fetch?.bind(root)) {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=${encodeURIComponent(q)}`;
@@ -116,5 +155,5 @@
     return `${a.code} · ${where || SIZE_NAME[a.size] || ''}`;
   }
 
-  root.FarePlaces = { resolve, osmGeocode, toObjects, miles, describe, norm };
+  root.FarePlaces = { resolve, geocode, openMeteoGeocode, osmGeocode, toObjects, miles, describe, norm };
 })(typeof window !== 'undefined' ? window : globalThis);

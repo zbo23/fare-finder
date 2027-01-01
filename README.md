@@ -42,7 +42,7 @@ Home airports are EWR, JFK, LGA and PHL. Change them in `config.json`.
 | Google Flights through SerpApi | Free plan | Google's daily deals list from your four airports, with Google's average price. Also a second opinion on your best trip deals, and now and then what a trip usually costs. | 250 searches a month on the free plan. The planner spreads at most 200 over the month. |
 | Aviasales fare data through Travelpayouts | Free | Round trips and one-way fares for each trip, from real searches in the last few days. | 300 to 600 calls a minute. A check uses a few hundred calls; the app paces itself at about 6 a second and stops at 1,500 a check. |
 | OurAirports | Free, public domain | The list of airports with scheduled flights, used to find the airports near a place. Refreshed once a month into `docs/data/airports.json`. | None |
-| OpenStreetMap place search | Free | Where a town is, when it has no airport of its own (like Hoboken). Only used when you tap Find airports. | Light personal use only |
+| Open-Meteo and OpenStreetMap place search | Free, no key | Where a town is, when it has no airport of its own (like Hoboken). Only used when you tap Find airports. | Light personal use only |
 
 Either one alone works. Both together work best.
 
