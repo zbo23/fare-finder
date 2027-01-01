@@ -1,0 +1,12 @@
+{
+  "search_metadata": { "id": "demo", "status": "Success" },
+  "search_parameters": { "engine": "google_flights_deals", "departure_id": "EWR,JFK,LGA", "currency": "USD" },
+  "deals": [
+    { "name": "Lisbon", "country": "Portugal", "price": 389, "average_price": 720, "discount_percentage": 46, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-LIS", "outbound_date": "2027-03-04", "return_date": "2027-03-11", "departure_airport_code": "EWR", "arrival_airport_code": "LIS", "flight_duration": 415, "stops": 0, "airline": "TAP Air Portugal" },
+    { "name": "Reykjavik", "country": "Iceland", "price": 298, "average_price": 540, "discount_percentage": 45, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-KEF", "outbound_date": "2027-02-18", "return_date": "2027-02-23", "departure_airport_code": "JFK", "arrival_airport_code": "KEF", "flight_duration": 330, "stops": 0, "airline": "Icelandair" },
+    { "name": "Cancún", "country": "Mexico", "price": 246, "average_price": 410, "discount_percentage": 40, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-CUN", "outbound_date": "2027-01-27", "return_date": "2027-02-02", "departure_airport_code": "LGA", "arrival_airport_code": "CUN", "flight_duration": 240, "stops": 0, "airline": "JetBlue" },
+    { "name": "San Juan", "country": "Puerto Rico", "price": 189, "average_price": 300, "discount_percentage": 37, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-SJU", "outbound_date": "2027-02-09", "return_date": "2027-02-14", "departure_airport_code": "EWR", "arrival_airport_code": "SJU", "flight_duration": 235, "stops": 0, "airline": "United" },
+    { "name": "Tokyo", "country": "Japan", "price": 812, "average_price": 1290, "discount_percentage": 37, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-HND", "outbound_date": "2027-04-12", "return_date": "2027-04-24", "departure_airport_code": "JFK", "arrival_airport_code": "HND", "flight_duration": 835, "stops": 0, "airline": "ANA" },
+    { "name": "Chicago", "country": "United States", "price": 148, "average_price": 180, "discount_percentage": 18, "flight_link": "https://www.google.com/travel/flights?hl=en&q=demo-ORD", "outbound_date": "2027-02-05", "return_date": "2027-02-08", "departure_airport_code": "LGA", "arrival_airport_code": "ORD", "flight_duration": 150, "stops": 0, "airline": "American" }
+  ]
+}

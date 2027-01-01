@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fare Finder</title>
+  <meta name="description" content="Cheap flight deals for the trips you want to take">
+  <meta name="theme-color" content="#0b5cad">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fare Finder">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Fare Finder</h1>
+    <p id="updated" class="muted">Loading…</p>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="deals" aria-selected="true">Deals</button>
+    <button role="tab" data-tab="trips" aria-selected="false">My trips</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+  </nav>
+
+  <main>
+    <section id="tab-deals">
+      <div class="filters">
+        <label><input type="checkbox" id="f-trips"> My trips only</label>
+        <label><input type="checkbox" id="f-nonstop"> Nonstop</label>
+        <label>Under $<input type="number" id="f-max" inputmode="numeric" min="0" step="50" placeholder="any"></label>
+      </div>
+      <ul id="deals" class="cards"></ul>
+      <p id="deals-empty" class="muted empty" hidden>No deals right now. The app checks again every morning.</p>
+      <button id="unhide" class="link" hidden>Show hidden deals</button>
+    </section>
+
+    <section id="tab-trips" hidden>
+      <div id="sync" class="banner warn" hidden>
+        <p id="sync-text"></p>
+        <div class="actions">
+          <button id="sync-retry" class="btn small" hidden>Save to GitHub</button>
+          <button id="sync-copy" class="btn small ghost">Copy trips</button>
+          <button id="sync-discard" class="link">Undo my changes</button>
+        </div>
+      </div>
+      <div class="actions spread">
+        <button id="add-trip" class="btn">Add a trip</button>
+        <button id="check-now" class="btn ghost" hidden>Check fares now</button>
+      </div>
+      <p id="check-msg" class="muted" hidden></p>
+      <ul id="trips" class="cards"></ul>
+      <p id="trips-empty" class="muted empty" hidden>No trips yet. Add one, like "Lisbon in May".</p>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <div class="panel">
+        <h2>Save trips from this phone</h2>
+        <p>To add, edit or remove trips right here, connect the app to your GitHub repository once. Without this, trip changes stay on this phone until you copy them to GitHub.</p>
+        <label class="field">Repository (owner/name)
+          <input id="gh-repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your-name/fare-finder">
+        </label>
+        <label class="field">GitHub access token
+          <input id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+        </label>
+        <p class="muted">The token is kept only on this phone and is sent only to GitHub. See the README for how to make one that can only touch this repository.</p>
+        <div class="actions">
+          <button id="gh-save" class="btn small">Connect</button>
+          <button id="gh-forget" class="link">Disconnect</button>
+        </div>
+        <p id="gh-msg" class="muted"></p>
+      </div>
+      <div class="panel">
+        <h2>How it works</h2>
+        <p>Every morning a free GitHub job checks fares for your trips from your home airports, compares each one to its usual price and saves what it finds here. A fare counts as a deal when it is at least <span id="pct">25</span>% under the usual price, or under the price you set for that trip.</p>
+        <p>Prices come from Google Flights (through SerpApi) and from Aviasales fare data (through Travelpayouts). They are from the last day or two, so always check the live price before you book. A trip that comes back to a different airport is priced as two one-way tickets.</p>
+      </div>
+      <div class="panel">
+        <h2>Status</h2>
+        <ul id="status" class="plain"></ul>
+      </div>
+      <button id="refresh" class="btn">Reload data</button>
+    </section>
+  </main>
+
+  <dialog id="editor">
+    <form id="trip-form" method="dialog">
+      <h2 id="editor-title">Add a trip</h2>
+      <label class="field">Trip name
+        <input name="tripName" required maxlength="60" placeholder="Lisbon in May">
+      </label>
+      <label class="field">Flying to (airport codes)
+        <input name="to" required autocapitalize="characters" spellcheck="false" placeholder="LIS, or HNL, OGG for more than one">
+      </label>
+      <fieldset class="field">
+        <legend>Leave from</legend>
+        <div id="from-boxes" class="boxes"></div>
+        <input name="fromOther" autocapitalize="characters" spellcheck="false" placeholder="Other airports, like BOS">
+      </fieldset>
+      <fieldset class="field">
+        <legend>Come back to</legend>
+        <label><input type="radio" name="backMode" value="same" checked> Same airport I leave from</label>
+        <label><input type="radio" name="backMode" value="other"> Different airport</label>
+        <div id="back-wrap" hidden>
+          <div id="back-boxes" class="boxes"></div>
+          <input name="backOther" autocapitalize="characters" spellcheck="false" placeholder="Other airports">
+        </div>
+      </fieldset>
+      <div class="two">
+        <label class="field">Leave no earlier than
+          <input type="date" name="earliest">
+        </label>
+        <label class="field">Leave no later than
+          <input type="date" name="latest">
+        </label>
+      </div>
+      <p class="muted small">Leave the dates empty to look at the next 11 months.</p>
+      <div class="two">
+        <label class="field">Fewest nights
+          <input type="number" name="minNights" min="0" max="60" inputmode="numeric" placeholder="4">
+        </label>
+        <label class="field">Most nights
+          <input type="number" name="maxNights" min="0" max="60" inputmode="numeric" placeholder="14">
+        </label>
+      </div>
+      <label class="field">Tell me about any fare under $ (optional)
+        <input type="number" name="maxPrice" min="0" step="10" inputmode="numeric" placeholder="e.g. 500">
+      </label>
+      <label><input type="checkbox" name="paused"> Pause this trip for now</label>
+      <p id="form-error" class="error" hidden></p>
+      <div class="actions spread">
+        <button type="submit" class="btn" value="save">Save</button>
+        <button type="button" id="cancel-trip" class="btn ghost">Cancel</button>
+        <button type="button" id="delete-trip" class="link danger">Remove trip</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="deal-tpl">
+    <li class="card">
+      <div class="row">
+        <div>
+          <div class="dest"></div>
+          <div class="route muted"></div>
+        </div>
+        <div class="price-box">
+          <div class="price"></div>
+          <div class="was muted"></div>
+        </div>
+      </div>
+      <div class="meta"></div>
+      <div class="settings muted small" hidden></div>
+      <div class="actions">
+        <a class="btn small open" target="_blank" rel="noopener noreferrer">Check price</a>
+        <a class="btn small ghost book" target="_blank" rel="noopener noreferrer" hidden>Aviasales</a>
+        <button class="btn small ghost edit" hidden>Edit</button>
+        <button class="link hide">Hide</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="github.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

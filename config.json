@@ -1,0 +1,15 @@
+{
+  "homeAirports": ["EWR", "JFK", "LGA", "PHL"],
+  "currency": "USD",
+  "dealThreshold": 0.75,
+  "minDiscountPercent": 25,
+  "defaultNights": { "min": 4, "max": 14 },
+  "travelpayouts": { "enabled": true, "pauseMs": 250, "maxCallsPerRun": 1500 },
+  "serpapi": {
+    "enabled": true,
+    "monthlyBudget": 200,
+    "dealsFeedPerRun": 1,
+    "confirmPerRun": 2
+  },
+  "notify": { "maxPerRun": 5 }
+}

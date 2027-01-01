@@ -1,0 +1,14 @@
+{
+  "name": "fare-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A free, personal flight deals app in the spirit of Going: daily fare checks from your home airports, a phone app, optional push alerts.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node scanner/scan.mjs --demo",
+    "scan": "node scanner/scan.mjs",
+    "serve": "python3 -m http.server 8080 --directory docs"
+  }
+}
