@@ -1,0 +1,42 @@
+name: Save trips from phone
+
+# The app's "Send to GitHub" button adds a file in trips-inbox/. This saves it
+# as docs/trips.json, removes it, and starts a fare check. No token needed.
+on:
+  push:
+    branches: [main]
+    paths: ["trips-inbox/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: save-trips
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Save the trips
+        run: node scanner/apply-trips.mjs
+      - name: Commit
+        run: |
+          git config user.name "fare-finder-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/trips.json trips-inbox
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Trips from phone"
+          git pull --rebase
+          git push
+      - name: Start a fare check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run check-fares.yml --ref main
