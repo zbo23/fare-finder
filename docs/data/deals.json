@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T17:55:50.882Z",
+  "generatedAt": "2027-01-01T23:00:43.265Z",
   "demo": false,
   "homeAirports": [
     "EWR",
@@ -13,28 +13,28 @@
     "travelpayouts": "ok",
     "google": "partial"
   },
-  "googleSearchesThisMonth": 6,
+  "googleSearchesThisMonth": 7,
   "googleMonthlyBudget": 200,
-  "travelpayoutsCalls": 495,
-  "alerts": false,
+  "travelpayoutsCalls": 0,
+  "alerts": true,
   "plan": {
     "runsPerDay": 2,
     "schedule": "about 6 AM and 6 PM New York time (7 AM and 7 PM in summer)",
     "googleAllowanceThisRun": 3,
-    "googleUsedThisRun": 2,
+    "googleUsedThisRun": 1,
     "googleUse": {
       "feed": 1,
-      "confirm": 1,
+      "confirm": 0,
       "usual": 0
     },
-    "tripsChecked": 8,
+    "tripsChecked": 0,
     "trips": [
       {
         "id": "copenhagen",
         "name": "Copenhagen in the summer",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
@@ -43,7 +43,7 @@
         "name": "Tulum",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
@@ -52,16 +52,16 @@
         "name": "Hawaii",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
       {
         "id": "great-barrier-reef",
         "name": "Great Barrier Reef (Cairns)",
-        "every": "twice a day",
-        "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "every": "once a day",
+        "reason": "no fares have turned up for it yet",
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
@@ -70,16 +70,16 @@
         "name": "Bar Harbor and Acadia",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
       {
         "id": "croatia",
         "name": "Croatia",
-        "every": "twice a day",
-        "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "every": "once a day",
+        "reason": "no fares have turned up for it yet",
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
@@ -88,16 +88,16 @@
         "name": "Malta",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       },
       {
         "id": "montenegro",
         "name": "Montenegro",
-        "every": "twice a day",
-        "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "every": "once a day",
+        "reason": "no fares have turned up for it yet",
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
       }
@@ -128,7 +128,8 @@
       "openJaw": false,
       "id": "hawaii|JFK|HNL|JFK|2027-03-15|2027-03-22|548",
       "firstSeen": "2027-01-01",
-      "isNew": false
+      "isNew": false,
+      "carried": true
     }
   ],
   "trips": [
@@ -464,7 +465,6 @@
     }
   ],
   "errors": [
-    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)",
-    "Google check for Hawaii: SerpApi google_flights: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
+    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
   ]
 }
