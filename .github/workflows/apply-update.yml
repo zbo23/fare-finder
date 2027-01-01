@@ -1,0 +1,32 @@
+name: Apply update
+
+# Unpacks a zip of updated app files that was uploaded to the top of the repository,
+# then deletes the zip. Never touches your trips, prices, history or the workflow files.
+on:
+  push:
+    paths: ["*.zip"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack
+        run: |
+          set -e
+          z=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -z "$z" ]; then echo "No zip to unpack"; exit 0; fi
+          rm -rf /tmp/u && unzip -q "$z" -d /tmp/u
+          src=/tmp/u; [ -d /tmp/u/flight-deals ] && src=/tmp/u/flight-deals
+          (cd "$src" && tar --exclude=./.github --exclude=./state --exclude=./docs/data --exclude=./docs/trips.json -cf - .) | tar -xf -
+          git rm -q "$z"
+          git config user.name fare-finder-bot
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "Apply app update"
+          git pull --rebase
+          git push
