@@ -1,0 +1,26 @@
+name: Test phone alert
+
+# Run this by hand from the Actions tab to check that ntfy alerts reach your phone.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send a test alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          TOPIC="$(printf '%s' "$NTFY_TOPIC" | tr -d '[:space:]')"
+          if [ -z "$TOPIC" ]; then
+            echo "The NTFY_TOPIC secret is empty or missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "Topic name is ${#TOPIC} characters long and starts with ${TOPIC:0:6}"
+          curl -fsS -H "Title: Fare Finder test" -H "Tags: airplane" \
+            -d "Phone alerts work. You get one alert the first time each deal shows up." \
+            "https://ntfy.sh/$TOPIC"
+          echo
+          echo "Sent. It should be on your phone now."
