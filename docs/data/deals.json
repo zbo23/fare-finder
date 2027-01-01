@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T23:17:13.869Z",
+  "generatedAt": "2027-01-01T23:42:58.782Z",
   "demo": false,
   "homeAirports": [
     "EWR",
@@ -13,21 +13,21 @@
     "travelpayouts": "ok",
     "google": "partial"
   },
-  "googleSearchesThisMonth": 9,
+  "googleSearchesThisMonth": 10,
   "googleMonthlyBudget": 200,
-  "travelpayoutsCalls": 38,
+  "travelpayoutsCalls": 0,
   "alerts": true,
   "plan": {
     "runsPerDay": 2,
     "schedule": "about 6 AM and 6 PM New York time (7 AM and 7 PM in summer)",
     "googleAllowanceThisRun": 3,
-    "googleUsedThisRun": 2,
+    "googleUsedThisRun": 1,
     "googleUse": {
       "feed": 1,
-      "confirm": 1,
+      "confirm": 0,
       "usual": 0
     },
-    "tripsChecked": 1,
+    "tripsChecked": 0,
     "trips": [
       {
         "id": "copenhagen",
@@ -106,7 +106,7 @@
         "name": "Montreal Jan 15 to Jan 18",
         "every": "twice a day",
         "reason": "new trip, still learning its usual price",
-        "checkedThisRun": true,
+        "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T23:17:13.869Z"
       }
@@ -137,7 +137,8 @@
       "openJaw": false,
       "id": "montreal-jan-15-to-jan-18-2k8p|EWR|YUL|EWR|2027-01-15|2027-01-18|268",
       "firstSeen": "2027-01-01",
-      "isNew": true
+      "isNew": false,
+      "carried": true
     },
     {
       "source": "travelpayouts",
@@ -547,7 +548,6 @@
     }
   ],
   "errors": [
-    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)",
-    "Google check for Montreal Jan 15 to Jan 18: SerpApi google_flights: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
+    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
   ]
 }
