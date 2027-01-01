@@ -33,6 +33,7 @@ export function runHours(cfg = {}) {
 export function checkInterval({ trip, obs = [], last = null, now = new Date(), cfg = {} }) {
   const every = runHours(cfg);
   const days = daysBetween(todayISO(now), trip.earliest);
+  if (last?.status === 'no-data') return { hours: 24, reason: 'no fares have turned up for it yet' };
   if (!last || obs.length < 3) return { hours: every, reason: 'new trip, still learning its usual price' };
   if (last.status === 'deal' || (last.discountPercent ?? 0) >= 15) return { hours: every, reason: 'the price is low right now' };
   if (days <= (cfg.soonDays ?? 60)) return { hours: every, reason: 'the trip is coming up soon' };

@@ -27,7 +27,7 @@ Checks run **twice a day, around 6:17 AM and 6:17 PM New York time** (an hour la
 A built-in planner keeps everything inside the free limits:
 
 - **Free data first.** Aviasales fare data (Travelpayouts) is free, so it does the first pass on every trip that's due.
-- **Busy trips more often, steady ones less.** A trip is checked twice a day while it's new, while its price is low, when it's within 60 days, or when its price moves a lot (swings of about 8% or more). A trip whose price barely moves (under 3%) and is more than 4 months away is checked every 3 days. Everything else, once a day.
+- **Busy trips more often, steady ones less.** A trip is checked twice a day while it's new, while its price is low, when it's within 60 days, or when its price moves a lot (swings of about 8% or more). A trip that no fares have turned up for yet is checked once a day. A trip whose price barely moves (under 3%) and is more than 4 months away is checked every 3 days. Everything else, once a day.
 - **Dropping airports that don't help.** After 3 full checks, an airport that was never the cheapest and was at least 3% pricier each time (say PHL on a trip where Newark always wins) is skipped. Every trip gets a full check with all its airports once a week, in case that changes. An edited trip always gets a full check.
 - **Google searches are paced.** SerpApi's free plan has 250 searches a month, and the app keeps to 200. Each check may use its fair share of what's left this month (usually 3). They go to, in order: Google's deals list from all your home airports together (1 search, once a day), a second opinion on the best new deals (skipped when the same deal was checked in the last 3 days), then asking Google what a trip usually costs, about once a week per trip. When Google says a trip's price is low right now, that also counts as a good time to book.
 
@@ -40,7 +40,7 @@ Home airports are EWR, JFK, LGA and PHL. Change them in `config.json`.
 | Source | Cost | What it gives | Limits |
 |---|---|---|---|
 | Google Flights through SerpApi | Free plan | Google's daily deals list from your four airports, with Google's average price. Also a second opinion on your best trip deals, and now and then what a trip usually costs. | 250 searches a month on the free plan. The planner spreads at most 200 over the month. |
-| Aviasales fare data through Travelpayouts | Free | Round trips and one-way fares for each trip, from real searches in the last few days. | 300 to 600 calls a minute. A check uses a few hundred calls; the app paces itself at 4 a second and stops at 1,500 a check. |
+| Aviasales fare data through Travelpayouts | Free | Round trips and one-way fares for each trip, from real searches in the last few days. | 300 to 600 calls a minute. A check uses a few hundred calls; the app paces itself at about 6 a second and stops at 1,500 a check. |
 | OurAirports | Free, public domain | The list of airports with scheduled flights, used to find the airports near a place. Refreshed once a month into `docs/data/airports.json`. | None |
 | OpenStreetMap place search | Free | Where a town is, when it has no airport of its own (like Hoboken). Only used when you tap Find airports. | Light personal use only |
 

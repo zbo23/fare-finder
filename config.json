@@ -14,7 +14,7 @@
   },
   "travelpayouts": {
     "enabled": true,
-    "pauseMs": 250,
+    "pauseMs": 150,
     "maxCallsPerRun": 1500
   },
   "serpapi": {

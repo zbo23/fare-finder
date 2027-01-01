@@ -148,3 +148,8 @@ test('places: towns, cities, states, countries and codes become airports', async
   assert.equal(sel(pwm)[0], 'PWM', 'not Portland, Oregon');
   assert.equal(await P.resolve('Nowhereville', list, { geocode }), null);
 });
+
+test('a trip with no fares yet is checked once a day, not twice', () => {
+  const far = normalizeTrip({ to: ['CNS'] }, config, NOW);
+  assert.equal(checkInterval({ trip: far, obs: [], last: { status: 'no-data' }, now: NOW, cfg: config.planner }).hours, 24);
+});

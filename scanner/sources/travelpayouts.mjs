@@ -13,7 +13,7 @@ export function makeClient({ token, fetchImpl = fetch, pauseMs = 0, maxCalls = I
     if (pauseMs) await new Promise((r) => setTimeout(r, pauseMs));
     const url = new URL(BASE + path);
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
-    const res = await fetchImpl(url, { headers: { 'X-Access-Token': token, 'Accept-Encoding': 'gzip, deflate' } });
+    const res = await fetchImpl(url, { headers: { 'X-Access-Token': token, 'Accept-Encoding': 'gzip, deflate' }, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`Travelpayouts ${path} answered ${res.status}`);
     const body = await res.json();
     if (body.success === false) throw new Error(`Travelpayouts ${path}: ${body.error || 'request failed'}`);

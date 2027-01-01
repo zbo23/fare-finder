@@ -8,7 +8,7 @@ const BASE = 'https://serpapi.com/search.json';
 async function search(params, apiKey, fetchImpl) {
   const url = new URL(BASE);
   for (const [k, v] of Object.entries({ ...params, api_key: apiKey })) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
-  const res = await fetchImpl(url);
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(45000) });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.error) throw new Error(`SerpApi ${params.engine}: ${body.error || res.status}`);
   return body;
