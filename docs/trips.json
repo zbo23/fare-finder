@@ -1,13 +1,14 @@
 {
   "version": 1,
   "trips": [
-    { "id": "copenhagen", "name": "Copenhagen in the summer", "to": ["CPH"], "from": [], "returnTo": [], "earliest": "2027-06-01", "latest": "2027-08-31", "minNights": 5, "maxNights": 10, "maxPrice": null, "paused": false },
-    { "id": "tulum", "name": "Tulum", "to": ["TQO", "CUN"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 4, "maxNights": 8, "maxPrice": null, "paused": false },
-    { "id": "hawaii", "name": "Hawaii", "to": ["HNL", "OGG", "KOA", "LIH"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 6, "maxNights": 14, "maxPrice": null, "paused": false },
-    { "id": "great-barrier-reef", "name": "Great Barrier Reef (Cairns)", "to": ["CNS"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 8, "maxNights": 16, "maxPrice": null, "paused": false },
-    { "id": "acadia", "name": "Bar Harbor and Acadia", "to": ["BGR", "BHB"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 3, "maxNights": 7, "maxPrice": null, "paused": false },
-    { "id": "croatia", "name": "Croatia", "to": ["DBV", "SPU"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 6, "maxNights": 14, "maxPrice": null, "paused": false },
-    { "id": "malta", "name": "Malta", "to": ["MLA"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 5, "maxNights": 12, "maxPrice": null, "paused": false },
-    { "id": "montenegro", "name": "Montenegro", "to": ["TIV", "TGD"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 5, "maxNights": 12, "maxPrice": null, "paused": false }
+    {"id": "copenhagen", "name": "Copenhagen in the summer", "to": ["CPH"], "from": [], "returnTo": [], "earliest": "2027-06-01", "latest": "2027-08-31", "minNights": 5, "maxNights": 10, "maxPrice": null, "paused": false},
+    {"id": "tulum", "name": "Tulum", "to": ["TQO", "CUN"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 4, "maxNights": 8, "maxPrice": null, "paused": false},
+    {"id": "hawaii", "name": "Hawaii", "to": ["HNL", "OGG", "KOA", "LIH"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 6, "maxNights": 14, "maxPrice": null, "paused": false},
+    {"id": "great-barrier-reef", "name": "Great Barrier Reef (Cairns)", "to": ["CNS"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 8, "maxNights": 16, "maxPrice": null, "paused": false},
+    {"id": "acadia", "name": "Bar Harbor and Acadia", "to": ["BGR", "BHB"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 3, "maxNights": 7, "maxPrice": null, "paused": false},
+    {"id": "croatia", "name": "Croatia", "to": ["DBV", "SPU"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 6, "maxNights": 14, "maxPrice": null, "paused": false},
+    {"id": "malta", "name": "Malta", "to": ["MLA"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 5, "maxNights": 12, "maxPrice": null, "paused": false},
+    {"id": "montenegro", "name": "Montenegro", "to": ["TIV", "TGD"], "from": [], "returnTo": [], "earliest": null, "latest": null, "minNights": 5, "maxNights": 12, "maxPrice": null, "paused": false},
+    {"id": "montreal-jan-15-to-jan-18-2k8p", "name": "Montreal Jan 15 to Jan 18", "to": ["YUL", "YOW"], "from": [], "returnTo": [], "earliest": "2027-01-15", "latest": "2027-01-15", "minNights": 3, "maxNights": 3, "maxPrice": null, "paused": false, "toPlace": "Montreal"}
   ]
 }
