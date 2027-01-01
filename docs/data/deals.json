@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T23:00:43.265Z",
+  "generatedAt": "2027-01-01T23:17:13.869Z",
   "demo": false,
   "homeAirports": [
     "EWR",
@@ -13,21 +13,21 @@
     "travelpayouts": "ok",
     "google": "partial"
   },
-  "googleSearchesThisMonth": 7,
+  "googleSearchesThisMonth": 9,
   "googleMonthlyBudget": 200,
-  "travelpayoutsCalls": 0,
+  "travelpayoutsCalls": 38,
   "alerts": true,
   "plan": {
     "runsPerDay": 2,
     "schedule": "about 6 AM and 6 PM New York time (7 AM and 7 PM in summer)",
     "googleAllowanceThisRun": 3,
-    "googleUsedThisRun": 1,
+    "googleUsedThisRun": 2,
     "googleUse": {
       "feed": 1,
-      "confirm": 0,
+      "confirm": 1,
       "usual": 0
     },
-    "tripsChecked": 0,
+    "tripsChecked": 1,
     "trips": [
       {
         "id": "copenhagen",
@@ -100,10 +100,45 @@
         "checkedThisRun": false,
         "skipped": [],
         "lastChecked": "2027-01-01T17:55:50.882Z"
+      },
+      {
+        "id": "montreal-jan-15-to-jan-18-2k8p",
+        "name": "Montreal Jan 15 to Jan 18",
+        "every": "twice a day",
+        "reason": "new trip, still learning its usual price",
+        "checkedThisRun": true,
+        "skipped": [],
+        "lastChecked": "2027-01-01T23:17:13.869Z"
       }
     ]
   },
   "deals": [
+    {
+      "source": "travelpayouts",
+      "tripId": "montreal-jan-15-to-jan-18-2k8p",
+      "tripName": "Montreal Jan 15 to Jan 18",
+      "destinationName": "Montreal Jan 15 to Jan 18",
+      "country": null,
+      "destAirport": "YUL",
+      "originAirport": "EWR",
+      "returnAirport": "EWR",
+      "price": 268,
+      "typicalPrice": 396,
+      "discountPercent": 32,
+      "underYourPrice": false,
+      "outboundDate": "2027-01-15",
+      "returnDate": "2027-01-18",
+      "stops": 1,
+      "airline": "PD",
+      "twoTickets": false,
+      "link": "https://www.google.com/travel/flights?q=Flights%20from%20EWR%20to%20YUL%20on%202027-01-15%20through%202027-01-18",
+      "bookLink": "https://www.aviasales.com/search/EWR1501YUL18011?t=PD18000000001800014220000237EWRYTZYUL18002655001800279540000234YULYTZEWR_ccca226315ce72d5765a79903a261b25_21906&search_date=27122026&expected_price_uuid=01a2b81d-83be-8040-ae9c-452e369e23db&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=7PjbSA_Uaun08W_aaLHaSQ&origin_airports=0,1&destination_airports=0,1&expected_price_source=share&expected_price_currency=usd&expected_price=268",
+      "onTrip": true,
+      "openJaw": false,
+      "id": "montreal-jan-15-to-jan-18-2k8p|EWR|YUL|EWR|2027-01-15|2027-01-18|268",
+      "firstSeen": "2027-01-01",
+      "isNew": true
+    },
     {
       "source": "travelpayouts",
       "tripId": "hawaii",
@@ -462,9 +497,57 @@
       "expired": false,
       "status": "no-data",
       "checkedAt": "2027-01-01T17:55:50.882Z"
+    },
+    {
+      "id": "montreal-jan-15-to-jan-18-2k8p",
+      "name": "Montreal Jan 15 to Jan 18",
+      "to": [
+        "YUL",
+        "YOW"
+      ],
+      "from": [
+        "EWR",
+        "JFK",
+        "LGA",
+        "PHL"
+      ],
+      "returnTo": [
+        "EWR",
+        "JFK",
+        "LGA",
+        "PHL"
+      ],
+      "openJaw": false,
+      "earliest": "2027-01-15",
+      "latest": "2027-01-15",
+      "nights": {
+        "min": 3,
+        "max": 3
+      },
+      "maxPrice": null,
+      "paused": false,
+      "expired": false,
+      "status": "deal",
+      "bestPrice": 268,
+      "typicalPrice": 396,
+      "discountPercent": 32,
+      "underYourPrice": false,
+      "originAirport": "EWR",
+      "destAirport": "YUL",
+      "returnAirport": "EWR",
+      "outboundDate": "2027-01-15",
+      "returnDate": "2027-01-18",
+      "stops": 1,
+      "airline": "PD",
+      "twoTickets": false,
+      "link": "https://www.google.com/travel/flights?q=Flights%20from%20EWR%20to%20YUL%20on%202027-01-15%20through%202027-01-18",
+      "bookLink": "https://www.aviasales.com/search/EWR1501YUL18011?t=PD18000000001800014220000237EWRYTZYUL18002655001800279540000234YULYTZEWR_ccca226315ce72d5765a79903a261b25_21906&search_date=27122026&expected_price_uuid=01a2b81d-83be-8040-ae9c-452e369e23db&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=7PjbSA_Uaun08W_aaLHaSQ&origin_airports=0,1&destination_airports=0,1&expected_price_source=share&expected_price_currency=usd&expected_price=268",
+      "google": null,
+      "checkedAt": "2027-01-01T23:17:13.869Z"
     }
   ],
   "errors": [
-    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
+    "Google deals feed: SerpApi google_flights_deals: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)",
+    "Google check for Montreal Jan 15 to Jan 18: SerpApi google_flights: Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key (the saved key is 24 characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)"
   ]
 }
