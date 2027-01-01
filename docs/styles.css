@@ -75,3 +75,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .small-panel { font-size: 14px; }
 .steps li { margin: 6px 0; }
 .plan-trip { margin: 8px 0; }
+details summary { cursor: pointer; color: var(--accent, #58a6ff); margin: 8px 0; }
+details[open] summary { margin-bottom: 12px; }
+#watch-send-wrap { margin-top: 12px; }
+a.btn { display: inline-block; text-decoration: none; text-align: center; }
+a.btn[hidden] { display: none; }

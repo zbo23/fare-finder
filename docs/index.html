@@ -56,14 +56,14 @@
           </label>
         </div>
         <div id="when-dates" class="two" hidden>
-          <label class="field">Leave no earlier than
+          <label class="field">Leave on
             <input type="date" name="dateFrom">
           </label>
-          <label class="field">Leave no later than
+          <label class="field">Come back on
             <input type="date" name="dateTo">
           </label>
         </div>
-        <label class="field">How long?
+        <label class="field" id="length-wrap">How long?
           <select name="length">
             <option value="2-4">A long weekend (2 to 4 nights)</option>
             <option value="5-9" selected>About a week (5 to 9 nights)</option>
@@ -99,6 +99,7 @@
           <button type="submit" class="btn wide">Watch this trip</button>
         </div>
         <p id="watch-msg" class="muted" hidden></p>
+        <p id="watch-send-wrap" hidden><a id="watch-send" class="btn" href="#" target="_blank" rel="noopener">Send to GitHub</a></p>
       </form>
       <div id="watch-summary" class="panel small-panel"></div>
     </section>
@@ -118,6 +119,7 @@
       <div id="sync" class="banner warn" hidden>
         <p id="sync-text"></p>
         <div class="actions">
+          <a id="sync-send" class="btn small" href="#" target="_blank" rel="noopener">Send to GitHub</a>
           <button id="sync-retry" class="btn small" hidden>Save to GitHub</button>
           <button id="sync-copy" class="btn small ghost">Copy trips</button>
           <button id="sync-discard" class="link">Undo my changes</button>
@@ -134,20 +136,23 @@
 
     <section id="tab-settings" hidden>
       <div class="panel">
-        <h2>Save trips from this phone</h2>
-        <p>To add, edit or remove trips right here, connect the app to your GitHub repository once. Without this, trip changes stay on this phone until you copy them to GitHub.</p>
-        <label class="field">Repository (owner/name)
-          <input id="gh-repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your-name/fare-finder">
-        </label>
-        <label class="field">GitHub access token
-          <input id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-        </label>
-        <p class="muted">The token is kept only on this phone and is sent only to GitHub. See the README for how to make one that can only touch this repository.</p>
-        <div class="actions">
-          <button id="gh-save" class="btn small">Connect</button>
-          <button id="gh-forget" class="link">Disconnect</button>
-        </div>
-        <p id="gh-msg" class="muted"></p>
+        <h2>Saving trips</h2>
+        <p>Trips you add are saved on this phone first. Tap <b>Send to GitHub</b>, then tap <b>Commit changes</b> twice on the GitHub page that opens. GitHub saves them and starts a fare check by itself.</p>
+        <details>
+          <summary>Optional: save without leaving the app</summary>
+          <p class="muted">To skip the GitHub page, paste a GitHub token here once. The README says how to make one that can only touch this repository.</p>
+          <label class="field">Repository (owner/name)
+            <input id="gh-repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your-name/fare-finder">
+          </label>
+          <label class="field">GitHub access token
+            <input id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+          </label>
+          <div class="actions">
+            <button id="gh-save" class="btn small">Connect</button>
+            <button id="gh-forget" class="link">Disconnect</button>
+          </div>
+          <p id="gh-msg" class="muted"></p>
+        </details>
       </div>
       <div class="panel">
         <h2>Phone alerts</h2>

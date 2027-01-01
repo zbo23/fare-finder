@@ -97,20 +97,11 @@ Secrets stay hidden, even in a public repository.
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. It now opens like an app, full screen, with its own icon.
 
-### 7. Let the app save trips (recommended)
+### 7. Saving trips from your phone
 
-So that trips you add or change on your phone reach the check, give the app a GitHub token that can only touch this one repository:
+Nothing to set up. Add or edit a trip in the app, then tap **Send to GitHub**. GitHub's page opens with your trips filled in; tap **Commit changes**, then **Commit changes** again. The **Save trips from phone** workflow saves them to `docs/trips.json` and starts a fare check. Your phone just needs to be signed in to github.com in Safari. If the link opens the GitHub app instead, open it in Safari.
 
-1. On github.com: your picture > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
-2. Name it `Fare Finder`. Pick an expiration date (the app tells you when the token stops working, and you can make a new one).
-3. **Repository access:** Only select repositories > pick `fare-finder`.
-4. **Permissions > Repository permissions:** set **Contents** to Read and write, and **Actions** to Read and write. Leave everything else as it is.
-5. Generate the token and copy it.
-6. In the app: **Settings**, check the repository name (it fills in by itself on GitHub Pages), paste the token, tap **Connect**.
-
-The token is kept only in the app's storage on your phone and is only ever sent to GitHub. If you lose your phone, delete the token on GitHub (same page as step 1).
-
-Without a token you can still add and edit trips in the app. They stay on your phone, and the app's **Copy trips** button lets you paste them into `docs/trips.json` on GitHub yourself (open the file, tap the pencil, replace everything, commit).
+Optional: to save without leaving the app, make a fine-grained token (github.com > your picture > Settings > Developer settings > Fine-grained tokens) for `fare-finder` only, with **Contents** and **Actions** set to Read and write, and paste it in the app under **Settings > Optional: save without leaving the app**. It stays on your phone and is only sent to GitHub.
 
 ### Alerts (optional)
 
@@ -176,7 +167,7 @@ SERPAPI_KEY=... TRAVELPAYOUTS_TOKEN=... node scanner/scan.mjs
 - **The app says prices are old:** open the Actions tab. If a run failed, click it to see why. If GitHub paused the daily schedule (it can do that after 60 days without changes in a public repository), click **Enable workflow**.
 - **Settings says a source is "not set up":** the secret is missing or misspelled. Names must match exactly.
 - **Settings shows a problem with a key:** the key may have been copied wrong or expired; paste it into the secret again.
-- **The app can't save trips:** the token may have expired or be missing a permission. Make a new one (step 7) and connect again. Your changes stay on the phone until then.
+- **Trips did not save:** check the Actions tab for the **Save trips from phone** run. Your changes stay on the phone until GitHub has them, so you can tap **Send to GitHub** again.
 - **A new trip says "New, not checked yet":** it gets checked at the next scheduled check, or tap **Check fares now**.
 - **Find airports says the airport list isn't ready:** it's built by the next check. Until then, type airport codes like `LIS`.
 - **Updating the app's files:** upload a zip named `upload-….zip` (or any zip) to the top of the repository. The **Apply update** workflow unpacks it and deletes the zip. It never touches your trips, prices or history, or the workflow files.

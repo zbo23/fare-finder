@@ -1,5 +1,5 @@
 // Offline support: keep the app shell cached; always try the network first for fresh deals.
-const CACHE = 'fare-finder-v5';
+const CACHE = 'fare-finder-v6';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'github.js', 'places.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

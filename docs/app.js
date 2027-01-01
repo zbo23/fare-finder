@@ -75,6 +75,32 @@ function tripSettingsText(t) {
   return `To ${toText} from ${fromLabel}, ${back}. ${dates[0].toUpperCase() + dates.slice(1)}, ${nights}${price}.`;
 }
 
+// ---------- sending trips to GitHub without a token ----------
+// Opens GitHub's new-file page with the whole trip list filled in. Committing it
+// starts the "Save trips from phone" workflow, which saves docs/trips.json and
+// runs a fare check. The phone just needs to be signed in to github.com.
+const SENT_KEY = 'ff-sent-at';
+function sendUrl() {
+  const repo = GH.guessRepo() || GH.settings()?.repo || '';
+  if (!GH.validRepo(repo)) return null;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '');
+  const body = JSON.stringify({ version: 1, trips: tripsDoc.trips }, null, 1);
+  return `https://github.com/${repo}/new/main?filename=${encodeURIComponent(`trips-inbox/update-${stamp}.json`)}&value=${encodeURIComponent(body)}`;
+}
+function sameTrips(a, b) {
+  const key = (d) => JSON.stringify((d?.trips || []).map((t) => [t.id, t.name, t.to, t.from || [], t.returnTo || [], t.earliest || null, t.latest || null, t.minNights ?? null, t.maxNights ?? null, t.maxPrice || null, Boolean(t.paused)]));
+  return key(a) === key(b);
+}
+function wireSend(el) {
+  el.addEventListener('click', (e) => {
+    const url = sendUrl();
+    if (!url) { e.preventDefault(); alert('Could not tell which GitHub repository this app belongs to.'); return; }
+    el.href = url;
+    localStorage.setItem(SENT_KEY, String(Date.now()));
+    setTimeout(render, 500);
+  });
+}
+
 // ---------- cards ----------
 function card(d, { trip = null } = {}) {
   const li = $('#deal-tpl').content.firstElementChild.cloneNode(true);
@@ -196,10 +222,15 @@ function render() {
   const draft = localStorage.getItem(DRAFT_KEY);
   $('#sync').hidden = !draft;
   if (draft) {
+    const sentAt = Number(localStorage.getItem(SENT_KEY) || 0);
+    const sentRecently = Date.now() - sentAt < 30 * 60000;
     $('#sync-text').textContent = connected
       ? 'Your trip changes are on this phone but did not reach GitHub yet.'
-      : 'Your trip changes are saved on this phone only. Connect GitHub in Settings so the checks see them, or copy them into docs/trips.json on GitHub.';
+      : sentRecently
+        ? 'Sent. Once you tap Commit changes on GitHub, your trips are saved in about a minute and this note goes away. If it stays, tap Send to GitHub again.'
+        : 'Your trip changes are only on this phone so far. Tap Send to GitHub, then tap Commit changes twice on the page that opens.';
     $('#sync-retry').hidden = !connected;
+    $('#sync-send').hidden = connected;
   }
 }
 
@@ -268,14 +299,17 @@ function whenValues() {
     return { earliest: `${a}-01`, latest: lastDay(b), text: a === b ? `in ${label(a)}` : `${label(a)} to ${label(b)}` };
   }
   if (mode === 'dates') {
+    // Exact trip: leave on the first date, come back on the second.
     const a = wf('dateFrom').value || null, b = wf('dateTo').value || null;
-    return { earliest: a, latest: b, text: a || b ? `${a ? shortDate(a) : 'now'} to ${b ? shortDate(b) : 'later'}` : '' };
+    const nights = a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) : null;
+    return { earliest: a, latest: a, nights, text: a && b ? `${shortDate(a)} to ${shortDate(b)}` : '' };
   }
   return { earliest: null, latest: null, text: '' };
 }
 function syncWhen() {
   $('#when-months').hidden = wf('when').value !== 'months';
   $('#when-dates').hidden = wf('when').value !== 'dates';
+  $('#length-wrap').hidden = wf('when').value === 'dates';
 }
 async function loadAirports() {
   if (airportList) return airportList;
@@ -350,10 +384,11 @@ $('#watch-form').addEventListener('submit', async (e) => {
   let from = picked($('#from-picks'));
   if (!to.length || !from.length) { msg.textContent = 'Tick at least one airport on each side.'; return; }
   const when = whenValues();
+  if (wf('when').value === 'dates' && !(when.nights > 0)) { msg.textContent = 'Pick the day you leave and a later day you come back.'; return; }
   if (when.earliest && when.latest && when.earliest > when.latest) { msg.textContent = 'The first date is after the last date.'; return; }
   const home = homeAirports();
   if (from.length === home.length && from.every((a) => home.includes(a))) from = [];
-  const [minNights, maxNights] = wf('length').value.split('-').map(Number);
+  const [minNights, maxNights] = when.nights ? [when.nights, when.nights] : wf('length').value.split('-').map(Number);
   const name = (wf('watchName').value.trim() || wf('toPlace').value.trim()).slice(0, 60);
   const trip = {
     id: slug(name), name, to, from, returnTo: [],
@@ -366,7 +401,8 @@ $('#watch-form').addEventListener('submit', async (e) => {
   const saved = !localStorage.getItem(DRAFT_KEY);
   msg.textContent = saved
     ? `Now watching ${name}. The first check starts now and takes a few minutes; after that it is checked on the schedule in Settings, and you get an alert when it is a good time to book.`
-    : `Saved on this phone. Connect GitHub in Settings so the checks can see ${name}.`;
+    : `Saved on this phone. Last step: tap Send to GitHub, then tap Commit changes twice on the page that opens. GitHub then watches ${name} and checks it right away.`;
+  $('#watch-send-wrap').hidden = saved;
   if (saved && GH.settings()) GH.runCheck().catch(() => {});
   $('#watch-form').reset();
   monthOptions(); syncWhen();
@@ -416,12 +452,19 @@ async function loadTrips() {
       $('#gh-msg').textContent = e.message;
     }
   }
-  if (!draft) {
-    try {
-      const res = await fetch(`trips.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) tripsDoc = await res.json();
-    } catch { /* offline: keep what we have */ }
-  }
+  try {
+    const res = await fetch(`trips.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) {
+      const online = await res.json();
+      if (!draft) tripsDoc = online;
+      else if (sameTrips(online, tripsDoc)) {
+        // GitHub now has this phone's changes (sent with Send to GitHub).
+        localStorage.removeItem(DRAFT_KEY);
+        localStorage.removeItem(SENT_KEY);
+        tripsDoc = online;
+      }
+    }
+  } catch { /* offline: keep what we have */ }
   if (!Array.isArray(tripsDoc.trips)) tripsDoc = { version: 1, trips: [] };
 }
 
@@ -436,7 +479,7 @@ async function persist(message) {
   const msg = $('#check-msg');
   msg.hidden = false;
   if (!GH.settings()) {
-    msg.textContent = `${message ? message + ' ' : ''}Saved on this phone.`;
+    msg.textContent = `${message ? message + ' ' : ''}Saved on this phone. Tap Send to GitHub above so the checks see it.`;
     render();
     return;
   }
@@ -556,13 +599,15 @@ $('#add-trip').addEventListener('click', () => openEditor(null));
 
 // ---------- sync banner ----------
 $('#sync-retry').addEventListener('click', () => persist(''));
+wireSend($('#sync-send'));
+wireSend($('#watch-send'));
 $('#sync-copy').addEventListener('click', async () => {
   const text = JSON.stringify(tripsDoc, null, 2);
   try {
     await navigator.clipboard.writeText(text);
     $('#sync-text').textContent = 'Copied. On GitHub, open docs/trips.json, tap the pencil, replace everything with what you copied, and commit. Then tap Undo my changes here, since GitHub now has them.';
   } catch {
-    $('#sync-text').textContent = 'Could not copy on this phone. Connect GitHub in Settings instead.';
+    $('#sync-text').textContent = 'Could not copy on this phone. Tap Send to GitHub instead.';
   }
 });
 $('#sync-discard').addEventListener('click', async () => {
