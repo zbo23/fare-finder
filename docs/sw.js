@@ -1,6 +1,6 @@
 // Offline support: keep the app shell cached; always try the network first for fresh deals.
-const CACHE = 'fare-finder-v2';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'github.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png'];
+const CACHE = 'fare-finder-v4';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'github.js', 'places.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

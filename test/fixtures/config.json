@@ -1,15 +1,41 @@
 {
-  "homeAirports": ["EWR", "JFK", "LGA", "PHL"],
+  "homeAirports": [
+    "EWR",
+    "JFK",
+    "LGA",
+    "PHL"
+  ],
   "currency": "USD",
   "dealThreshold": 0.75,
   "minDiscountPercent": 25,
-  "defaultNights": { "min": 4, "max": 14 },
-  "travelpayouts": { "enabled": true, "pauseMs": 250, "maxCallsPerRun": 1500 },
+  "defaultNights": {
+    "min": 4,
+    "max": 14
+  },
+  "travelpayouts": {
+    "enabled": true,
+    "pauseMs": 250,
+    "maxCallsPerRun": 1500
+  },
   "serpapi": {
     "enabled": true,
     "monthlyBudget": 200,
-    "dealsFeedPerRun": 1,
     "confirmPerRun": 2
   },
-  "notify": { "maxPerRun": 5 }
+  "notify": {
+    "maxPerRun": 5
+  },
+  "planner": {
+    "runsPerDay": 2,
+    "scheduleText": "about 6 AM and 6 PM New York time (7 AM and 7 PM in summer)",
+    "soonDays": 60,
+    "farDays": 120,
+    "volatile": 0.08,
+    "steady": 0.03,
+    "steadyHours": 72,
+    "recheckDays": 7,
+    "margin": 0.03,
+    "googleEveryDays": 7,
+    "maxGooglePerRun": 6
+  }
 }

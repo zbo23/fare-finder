@@ -1,5 +1,5 @@
 // Tiny GitHub client for the app: reads and saves docs/trips.json in your repository
-// and can start the daily fare check early. The token stays in this phone's storage
+// and can start the fare check early. The token stays in this phone's storage
 // and is only ever sent to api.github.com.
 (function () {
   const API = 'https://api.github.com';
@@ -80,7 +80,7 @@
     try {
       return (await put(sha)).content.sha;
     } catch (e) {
-      // Someone (usually the daily check) changed the repo since we loaded; use the newest version's id and try once more.
+      // Someone (usually the fare check) changed the repo since we loaded; use the newest version's id and try once more.
       if (e.status === 409 || e.status === 422) {
         const latest = await call('GET', `/contents/${TRIPS_PATH}`);
         return (await put(latest.sha)).content.sha;

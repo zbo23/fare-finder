@@ -23,20 +23,94 @@
   <div id="banner" class="banner" hidden></div>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="deals" aria-selected="true">Deals</button>
+    <button role="tab" data-tab="watch" aria-selected="true">Watch</button>
+    <button role="tab" data-tab="deals" aria-selected="false">Deals</button>
     <button role="tab" data-tab="trips" aria-selected="false">My trips</button>
     <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
   </nav>
 
   <main>
-    <section id="tab-deals">
+    <section id="tab-watch">
+      <form id="watch-form" class="panel watch" autocomplete="off">
+        <h2 class="big">What trip should I watch for?</h2>
+        <label class="field">Where to?
+          <input name="toPlace" required placeholder="A city, region or country, like Lisbon or Hawaii" enterkeyhint="next">
+        </label>
+        <label class="field">Leaving from
+          <input name="fromPlace" placeholder="A town or airport, like Hoboken or JFK" enterkeyhint="next">
+        </label>
+        <p class="muted small">Leave it empty to use your home airports (<span id="home-list">EWR, JFK, LGA, PHL</span>).</p>
+        <label class="field">When?
+          <select name="when">
+            <option value="any">Any time in the next year</option>
+            <option value="months" selected>Around certain months</option>
+            <option value="dates">Between two dates</option>
+          </select>
+        </label>
+        <div id="when-months" class="two">
+          <label class="field">From
+            <select name="monthFrom"></select>
+          </label>
+          <label class="field">To
+            <select name="monthTo"></select>
+          </label>
+        </div>
+        <div id="when-dates" class="two" hidden>
+          <label class="field">Leave no earlier than
+            <input type="date" name="dateFrom">
+          </label>
+          <label class="field">Leave no later than
+            <input type="date" name="dateTo">
+          </label>
+        </div>
+        <label class="field">How long?
+          <select name="length">
+            <option value="2-4">A long weekend (2 to 4 nights)</option>
+            <option value="5-9" selected>About a week (5 to 9 nights)</option>
+            <option value="10-16">About two weeks (10 to 16 nights)</option>
+            <option value="3-21">Any length (3 to 21 nights)</option>
+          </select>
+        </label>
+        <label class="field">Tell me about any fare under $ (optional)
+          <input type="number" name="maxPrice" min="0" step="10" inputmode="numeric" placeholder="e.g. 600">
+        </label>
+        <div class="actions">
+          <button type="button" id="find-airports" class="btn">Find airports</button>
+          <label class="small">Within
+            <select name="radius">
+              <option value="60">60 miles</option>
+              <option value="100" selected>100 miles</option>
+              <option value="150">150 miles</option>
+            </select>
+          </label>
+        </div>
+        <div id="airport-picks" hidden>
+          <fieldset class="field">
+            <legend>Flying from <span id="from-label" class="muted"></span></legend>
+            <div id="from-picks" class="chips"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Flying to <span id="to-label" class="muted"></span></legend>
+            <div id="to-picks" class="chips"></div>
+          </fieldset>
+          <label class="field">Name for this trip
+            <input name="watchName" maxlength="60">
+          </label>
+          <button type="submit" class="btn wide">Watch this trip</button>
+        </div>
+        <p id="watch-msg" class="muted" hidden></p>
+      </form>
+      <div id="watch-summary" class="panel small-panel"></div>
+    </section>
+
+    <section id="tab-deals" hidden>
       <div class="filters">
         <label><input type="checkbox" id="f-trips"> My trips only</label>
         <label><input type="checkbox" id="f-nonstop"> Nonstop</label>
         <label>Under $<input type="number" id="f-max" inputmode="numeric" min="0" step="50" placeholder="any"></label>
       </div>
       <ul id="deals" class="cards"></ul>
-      <p id="deals-empty" class="muted empty" hidden>No deals right now. The app checks again every morning.</p>
+      <p id="deals-empty" class="muted empty" hidden>No deals right now. The app checks again at the next scheduled check.</p>
       <button id="unhide" class="link" hidden>Show hidden deals</button>
     </section>
 
@@ -76,8 +150,24 @@
         <p id="gh-msg" class="muted"></p>
       </div>
       <div class="panel">
+        <h2>Phone alerts</h2>
+        <p id="alerts-state" class="muted"></p>
+        <p>Alerts come through ntfy, a free notification app. Three steps, once:</p>
+        <ol class="plain steps">
+          <li>Install <b>ntfy</b> from the App Store.</li>
+          <li>In ntfy, tap <b>+</b> and subscribe to this private topic name: <code id="ntfy-topic"></code> <button id="ntfy-copy" type="button" class="link">Copy</button></li>
+          <li>On GitHub, in your fare-finder repository, open Settings, then Secrets and variables, then Actions. Add a secret named <code>NTFY_TOPIC</code> with the same topic name.</li>
+        </ol>
+        <p class="muted small">Anyone who knows the topic name can read these alerts, so keep the random name. <button id="ntfy-new" type="button" class="link">Make a new name</button></p>
+      </div>
+      <div class="panel">
+        <h2>How the free searches are spent</h2>
+        <div id="plan"></div>
+      </div>
+      <div class="panel">
         <h2>How it works</h2>
-        <p>Every morning a free GitHub job checks fares for your trips from your home airports, compares each one to its usual price and saves what it finds here. A fare counts as a deal when it is at least <span id="pct">25</span>% under the usual price, or under the price you set for that trip.</p>
+        <p>Twice a day (<span id="sched">about 6 AM and 6 PM New York time</span>) a free GitHub job checks fares for your trips, compares each one to its usual price and saves what it finds here. GitHub can start these checks up to an hour late. A fare counts as a deal when it is at least <span id="pct">25</span>% under the usual price, or under the price you set for that trip.</p>
+        <p>When you type a place, the app looks up where it is with OpenStreetMap's free place search, then picks the airports around it from a public airport list.</p>
         <p>Prices come from Google Flights (through SerpApi) and from Aviasales fare data (through Travelpayouts). They are from the last day or two, so always check the live price before you book. A trip that comes back to a different airport is priced as two one-way tickets.</p>
       </div>
       <div class="panel">
@@ -164,6 +254,7 @@
     </li>
   </template>
 
+  <script src="places.js" defer></script>
   <script src="github.js" defer></script>
   <script src="app.js" defer></script>
 </body>

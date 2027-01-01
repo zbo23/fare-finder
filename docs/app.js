@@ -1,4 +1,5 @@
-// Fare Finder app. Shows the deals the daily check found (data/deals.json) and lets you
+// Fare Finder app. Home screen: type a trip to watch; the app finds the airports around
+// both places. Also shows the deals the checks found (data/deals.json) and lets you
 // add, edit and remove your trips (trips.json). No key is needed to look at deals;
 // saving trips from the phone uses a GitHub token you add in Settings.
 
@@ -8,6 +9,10 @@ const HIDE_KEY = 'ff-hidden';
 const FILTER_KEY = 'ff-filters';
 const DRAFT_KEY = 'ff-trips-draft';
 const DEFAULT_HOME = ['EWR', 'JFK', 'LGA', 'PHL'];
+const TOPIC_KEY = 'ff-ntfy-topic';
+const PLACES = window.FarePlaces;
+let airportList = null;      // data/airports.json, loaded the first time you search
+let picks = { from: null, to: null };
 
 let data = null;             // deals.json
 let tripsDoc = { version: 1, trips: [] };
@@ -65,7 +70,9 @@ function tripSettingsText(t) {
     : 'any dates in the next 11 months';
   const nights = `${t.minNights ?? 4}–${t.maxNights ?? 14} nights`;
   const price = t.maxPrice ? `, tell me under ${money(Number(t.maxPrice))}` : '';
-  return `To ${(t.to || []).join(', ')} from ${fromText}, ${back}. ${dates[0].toUpperCase() + dates.slice(1)}, ${nights}${price}.`;
+  const toText = t.toPlace ? `${t.toPlace} (${(t.to || []).join(', ')})` : (t.to || []).join(', ');
+  const fromLabel = t.fromPlace && t.from?.length ? `${t.fromPlace} (${fromText})` : fromText;
+  return `To ${toText} from ${fromLabel}, ${back}. ${dates[0].toUpperCase() + dates.slice(1)}, ${nights}${price}.`;
 }
 
 // ---------- cards ----------
@@ -81,7 +88,7 @@ function card(d, { trip = null } = {}) {
       ? `${d.destinationName} (for ${d.tripName})`
       : d.tripName || d.destinationName;
   li.querySelector('.dest').textContent = place + (!trip && !d.tripName && d.country && d.country !== 'United States' ? `, ${d.country}` : '');
-  li.querySelector('.route').textContent = r && r.outboundDate ? routeText(r) : trip ? 'Checked at the next morning run' : '';
+  li.querySelector('.route').textContent = r && r.outboundDate ? routeText(r) : trip ? 'Checked at the next scheduled check' : '';
   const price = trip ? r?.bestPrice : d.price;
   li.querySelector('.price').textContent = Number.isFinite(price) ? money(price) : '';
   const was = li.querySelector('.was');
@@ -91,7 +98,7 @@ function card(d, { trip = null } = {}) {
   const meta = li.querySelector('.meta');
   if (r?.discountPercent) meta.append(pill(`${r.discountPercent}% off`, isDeal));
   if (trip) {
-    const label = { deal: 'Deal now', normal: 'Normal price', 'no-data': 'No fares found yet', paused: 'Paused', 'dates-passed': 'Dates have passed' };
+    const label = { deal: 'Good time to book', normal: 'Normal price, still watching', 'no-data': 'No fares found yet', paused: 'Paused', 'dates-passed': 'Dates have passed' };
     if (trip.paused) meta.append(pill('Paused'));
     else if (r) meta.append(pill(label[r.status] || r.status, r.status === 'deal'));
     else meta.append(pill('New, not checked yet'));
@@ -107,7 +114,11 @@ function card(d, { trip = null } = {}) {
   if (trip) {
     const s = li.querySelector('.settings');
     s.hidden = false;
-    s.textContent = tripSettingsText(trip);
+    const planRow = (data?.plan?.trips || []).find((x) => x.id === trip.id);
+    const g = r?.google;
+    const googleText = g?.level ? ` Google says prices are ${g.level} right now${g.range ? ` (usually ${money(g.range[0])} to ${money(g.range[1])})` : ''}.` : '';
+    const planText = planRow ? ` Checked ${planRow.every}, because ${planRow.reason}.${planRow.skipped?.length ? ` Skipping ${planRow.skipped.join(', ')} for now, since they keep costing more; they get checked again each week.` : ''}` : '';
+    s.textContent = tripSettingsText(trip) + googleText + planText;
   }
 
   const open = li.querySelector('.open');
@@ -142,10 +153,10 @@ function render() {
     banner.hidden = true; banner.className = 'banner';
     if (data.demo) {
       banner.hidden = false;
-      banner.textContent = 'Sample data. Real deals show up after the first morning check runs with your keys.';
+      banner.textContent = 'Sample data. Real deals show up after the first check runs with your keys.';
     } else if (Date.now() - new Date(data.generatedAt) > 2 * 86400000) {
       banner.hidden = false; banner.classList.add('warn');
-      banner.textContent = 'These prices are more than two days old. The daily check may have stopped; see Settings.';
+      banner.textContent = 'These prices are more than two days old. The scheduled checks may have stopped; see Settings.';
     }
 
     const max = Number(filters.max);
@@ -166,7 +177,14 @@ function render() {
       ...(data.errors || []).map((e) => `Problem: ${e}`),
     ];
     $('#status').replaceChildren(...items.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    renderPlan();
+    $('#alerts-state').textContent = data.alerts
+      ? 'Phone alerts are on. You get one alert the first time each deal shows up.'
+      : 'Phone alerts are off until the NTFY_TOPIC secret is added (step 3).';
+    if (data.plan?.schedule) $('#sched').textContent = data.plan.schedule;
   }
+  $('#home-list').textContent = homeAirports().join(', ');
+  renderWatchSummary();
 
   // Trips: those with a deal first, then by name.
   const order = { deal: 0, normal: 1, 'no-data': 2, 'dates-passed': 3, paused: 4 };
@@ -180,9 +198,196 @@ function render() {
   if (draft) {
     $('#sync-text').textContent = connected
       ? 'Your trip changes are on this phone but did not reach GitHub yet.'
-      : 'Your trip changes are saved on this phone only. Connect GitHub in Settings so the daily check sees them, or copy them into docs/trips.json on GitHub.';
+      : 'Your trip changes are saved on this phone only. Connect GitHub in Settings so the checks see them, or copy them into docs/trips.json on GitHub.';
     $('#sync-retry').hidden = !connected;
   }
+}
+
+// ---------- settings: search plan and alerts ----------
+function renderPlan() {
+  const p = data?.plan;
+  const box = $('#plan');
+  const lines = [];
+  const add = (text, cls) => { const el = document.createElement('p'); el.textContent = text; if (cls) el.className = cls; lines.push(el); };
+  if (!p) {
+    add('The search plan shows up after the next check.', 'muted');
+    box.replaceChildren(...lines);
+    return;
+  }
+  const used = data.googleSearchesThisMonth, budget = data.googleMonthlyBudget;
+  add(`Checks run ${p.runsPerDay >= 2 ? 'twice a day' : 'once a day'}, ${p.schedule}. Aviasales fare data is free and unlimited, so it does the first pass on every trip that is due.`);
+  add(`Google searches are the scarce part: SerpApi's free plan gives 250 a month, and the app keeps to ${budget}. This month: ${used} used. The last check could use ${p.googleAllowanceThisRun} and used ${p.googleUsedThisRun}${p.googleUse ? ` (${p.googleUse.feed} for Google's deals list from all your home airports, ${p.googleUse.confirm} to double-check likely deals, ${p.googleUse.usual} to ask what a trip usually costs)` : ''}. Each check spends only its fair share of what is left this month, so the searches last until the 1st.`);
+  add(`Last check looked at ${p.tripsChecked} of ${p.trips.length} trips; the others were not due yet.`);
+  for (const t of p.trips) {
+    add(`${t.name}: checked ${t.every}, because ${t.reason}.${t.skipped?.length ? ` Skipping ${t.skipped.join(', ')} for now (they keep coming out pricier); they are checked again each week.` : ''}`, 'plan-trip small');
+  }
+  box.replaceChildren(...lines);
+}
+
+function ntfyTopic(fresh = false) {
+  let t = localStorage.getItem(TOPIC_KEY);
+  if (!t || fresh) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    t = 'fares-' + [...bytes].map((b) => (b % 36).toString(36)).join('');
+    localStorage.setItem(TOPIC_KEY, t);
+  }
+  return t;
+}
+function fillTopic(fresh) { $('#ntfy-topic').textContent = ntfyTopic(fresh); }
+$('#ntfy-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(ntfyTopic()); $('#ntfy-copy').textContent = 'Copied'; } catch { $('#ntfy-copy').textContent = 'Copy by hand'; }
+});
+$('#ntfy-new').addEventListener('click', () => {
+  if (confirm('Make a new topic name? You would need to subscribe to it in ntfy and update the GitHub secret again.')) fillTopic(true);
+});
+
+// ---------- watch a trip (home screen) ----------
+const wf = (name) => $('#watch-form').elements.namedItem(name);
+function monthOptions() {
+  const now = new Date();
+  const opts = [];
+  for (let i = 0; i < 13; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    opts.push([value, d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })]);
+  }
+  for (const [name, pick] of [['monthFrom', 1], ['monthTo', 2]]) {
+    wf(name).replaceChildren(...opts.map(([v, t], i) => { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = i === pick; return o; }));
+  }
+}
+function lastDay(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+}
+function whenValues() {
+  const mode = wf('when').value;
+  if (mode === 'months') {
+    let a = wf('monthFrom').value, b = wf('monthTo').value;
+    if (a > b) [a, b] = [b, a];
+    const label = (ym) => new Date(ym + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short' });
+    return { earliest: `${a}-01`, latest: lastDay(b), text: a === b ? `in ${label(a)}` : `${label(a)} to ${label(b)}` };
+  }
+  if (mode === 'dates') {
+    const a = wf('dateFrom').value || null, b = wf('dateTo').value || null;
+    return { earliest: a, latest: b, text: a || b ? `${a ? shortDate(a) : 'now'} to ${b ? shortDate(b) : 'later'}` : '' };
+  }
+  return { earliest: null, latest: null, text: '' };
+}
+function syncWhen() {
+  $('#when-months').hidden = wf('when').value !== 'months';
+  $('#when-dates').hidden = wf('when').value !== 'dates';
+}
+async function loadAirports() {
+  if (airportList) return airportList;
+  try {
+    const res = await fetch('data/airports.json', { cache: 'no-cache' });
+    if (res.ok) airportList = PLACES.toObjects((await res.json()).airports);
+  } catch { /* offline */ }
+  return airportList || [];
+}
+function chips(container, result) {
+  container.replaceChildren(...result.airports.map((a) => {
+    const label = document.createElement('label');
+    label.className = 'chip';
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.value = a.code; input.checked = a.selected;
+    const text = document.createElement('span');
+    text.textContent = PLACES.describe(a);
+    label.title = a.name || a.code;
+    label.append(input, text);
+    return label;
+  }));
+}
+function picked(container) { return [...container.querySelectorAll('input:checked')].map((i) => i.value); }
+
+async function findAirports() {
+  const msg = $('#watch-msg');
+  msg.hidden = false;
+  const toText = wf('toPlace').value.trim();
+  const fromText = wf('fromPlace').value.trim();
+  if (!toText) { msg.textContent = 'Type where you want to go first.'; return false; }
+  msg.textContent = 'Finding airports…';
+  const list = await loadAirports();
+  const radiusMiles = Number(wf('radius').value) || 100;
+  const geocode = (q) => PLACES.osmGeocode(q).catch(() => null);
+  try {
+    const home = homeAirports();
+    const from = fromText
+      ? await PLACES.resolve(fromText, list, { radiusMiles, geocode })
+      : { label: 'Home airports', airports: home.map((c) => ({ ...(list.find((a) => a.code === c) || { code: c, city: '' }), miles: null, selected: true })) };
+    const to = await PLACES.resolve(toText, list, { radiusMiles, geocode });
+    if (!list.length && (!from || !to)) {
+      msg.textContent = 'The airport list is not ready yet (it builds at the next check). For now, type airport codes like LIS or HNL, OGG.';
+      return false;
+    }
+    if (!from) { msg.textContent = `I could not find "${fromText}". Try a nearby city or an airport code.`; return false; }
+    if (!to) { msg.textContent = `I could not find "${toText}". Try a nearby city, a country, or an airport code.`; return false; }
+    picks = { from, to };
+    chips($('#from-picks'), from);
+    chips($('#to-picks'), to);
+    $('#from-label').textContent = fromText ? `(around ${from.label})` : '(your home airports)';
+    $('#to-label').textContent = to.how === 'codes' ? '' : `(around ${to.label})`;
+    const when = whenValues().text;
+    wf('watchName').value = `${toText.split(',')[0]}${when ? ' ' + when : ''}`.slice(0, 60);
+    $('#airport-picks').hidden = false;
+    msg.textContent = 'Untick any airport you would not use, then tap Watch this trip.';
+    return true;
+  } catch (e) {
+    msg.textContent = `Could not look that up: ${e.message}`;
+    return false;
+  }
+}
+
+$('#find-airports').addEventListener('click', findAirports);
+wf('radius').addEventListener('change', () => { if (!$('#airport-picks').hidden) findAirports(); });
+wf('when').addEventListener('change', syncWhen);
+$('#watch-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('#airport-picks').hidden && !(await findAirports())) return;
+  const msg = $('#watch-msg');
+  msg.hidden = false;
+  const to = picked($('#to-picks'));
+  let from = picked($('#from-picks'));
+  if (!to.length || !from.length) { msg.textContent = 'Tick at least one airport on each side.'; return; }
+  const when = whenValues();
+  if (when.earliest && when.latest && when.earliest > when.latest) { msg.textContent = 'The first date is after the last date.'; return; }
+  const home = homeAirports();
+  if (from.length === home.length && from.every((a) => home.includes(a))) from = [];
+  const [minNights, maxNights] = wf('length').value.split('-').map(Number);
+  const name = (wf('watchName').value.trim() || wf('toPlace').value.trim()).slice(0, 60);
+  const trip = {
+    id: slug(name), name, to, from, returnTo: [],
+    toPlace: wf('toPlace').value.trim().slice(0, 60), fromPlace: wf('fromPlace').value.trim().slice(0, 60) || null,
+    earliest: when.earliest, latest: when.latest, minNights, maxNights,
+    maxPrice: Number(wf('maxPrice').value) || null, paused: false,
+  };
+  tripsDoc.trips.push(trip);
+  await persist(`Now watching ${name}.`);
+  const saved = !localStorage.getItem(DRAFT_KEY);
+  msg.textContent = saved
+    ? `Now watching ${name}. The first check starts now and takes a few minutes; after that it is checked on the schedule in Settings, and you get an alert when it is a good time to book.`
+    : `Saved on this phone. Connect GitHub in Settings so the checks can see ${name}.`;
+  if (saved && GH.settings()) GH.runCheck().catch(() => {});
+  $('#watch-form').reset();
+  monthOptions(); syncWhen();
+  $('#airport-picks').hidden = true;
+});
+
+function renderWatchSummary() {
+  const n = tripsDoc.trips.filter((t) => !t.paused).length;
+  const good = (data?.trips || []).filter((t) => t.status === 'deal').length;
+  const box = $('#watch-summary');
+  const p = document.createElement('p');
+  p.textContent = `Watching ${n} trip${n === 1 ? '' : 's'}. ${good ? `${good} ${good === 1 ? 'is' : 'are'} at a good price right now.` : 'None is at a deal price right now.'}`;
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  for (const [tab, text] of [['deals', 'See deals'], ['trips', 'My trips']]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn small ghost'; b.textContent = text;
+    b.addEventListener('click', () => setTab(tab));
+    actions.append(b);
+  }
+  box.replaceChildren(p, actions);
 }
 
 // ---------- loading ----------
@@ -239,7 +444,7 @@ async function persist(message) {
   try {
     tripsSha = await GH.saveTrips(tripsDoc, tripsSha);
     localStorage.removeItem(DRAFT_KEY);
-    msg.textContent = `${message ? message + ' ' : ''}Saved. The next morning check uses it, or tap Check fares now.`;
+    msg.textContent = `${message ? message + ' ' : ''}Saved. The next check uses it, or tap Check fares now.`;
   } catch (e) {
     msg.textContent = `Could not save to GitHub: ${e.message}`;
   }
@@ -414,7 +619,7 @@ $('#gh-forget').addEventListener('click', () => {
 // ---------- tabs, filters ----------
 function setTab(name) {
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
-  for (const t of ['deals', 'trips', 'settings']) $(`#tab-${t}`).hidden = t !== name;
+  for (const t of ['watch', 'deals', 'trips', 'settings']) $(`#tab-${t}`).hidden = t !== name;
 }
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 $('#f-trips').checked = filters.trips;
@@ -429,4 +634,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 fillSettings();
+fillTopic(false);
+monthOptions();
+syncWhen();
 load();

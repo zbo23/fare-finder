@@ -13,8 +13,11 @@ import * as tp from './sources/travelpayouts.mjs';
 import * as serp from './sources/serpapi.mjs';
 import {
   typicalPrice, isDeal, discountPercent, recordObservation, budgetLeft, spend,
-  googleFlightsLink, dealId, daysBetween, todayISO, normalizeTrip, monthsInWindow, inWindow,
+  googleFlightsLink, dealId, daysBetween, todayISO, monthKey, normalizeTrip, monthsInWindow, inWindow,
 } from './lib.mjs';
+import {
+  tripSignature, checkInterval, everyText, isDue, chooseAirports, googleAllowance, feedDueToday, recordFull,
+} from './planner.mjs';
 
 function nightsBetween(a, b) {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -95,24 +98,33 @@ async function scanTrip(trip, { client, currency, errors }) {
     }
   }
   const best = candidates.sort((a, b) => a.price - b.price)[0] || null;
-  return { best, monthPrices };
+  return { best, monthPrices, candidates };
 }
 
 export async function runScan({ config, trips: tripsFile, state, env = {}, fetchImpl = fetch, now = new Date() }) {
   const history = structuredClone(state.history || {});
   const seen = structuredClone(state.seen || {});
   const usage = structuredClone(state.usage || {});
+  const plan = structuredClone(state.plan || {});
+  plan.trips ||= {};
+  const pcfg = config.planner || {};
   const errors = [];
   const sources = { travelpayouts: 'off', google: 'off' };
   const currency = config.currency || 'USD';
   const threshold = config.dealThreshold ?? 0.75;
   const trips = (tripsFile?.trips || []).map((t) => normalizeTrip(t, config, now)).filter((t) => t.to.length);
+  const today = todayISO(now);
 
   const deals = [];
   const tripResults = [];
+  const planTrips = [];
+  const checkedNow = new Set();
 
-  // 1) Trip fares from Travelpayouts (free, cached).
-  const tpToken = env.TRAVELPAYOUTS_TOKEN;
+  // Forget planner notes for trips that were removed.
+  for (const id of Object.keys(plan.trips)) if (!trips.some((t) => t.id === id)) delete plan.trips[id];
+
+  // 1) Trip fares from Travelpayouts (free, cached). The planner decides which trips are due.
+  const tpToken = env.TRAVELPAYOUTS_TOKEN?.trim();
   const tpc = config.travelpayouts || {};
   let client = null;
   if (tpc.enabled !== false && tpToken) {
@@ -122,11 +134,38 @@ export async function runScan({ config, trips: tripsFile, state, env = {}, fetch
       const base = { ...trip };
       if (trip.paused) { tripResults.push({ ...base, status: 'paused' }); continue; }
       if (trip.expired) { tripResults.push({ ...base, status: 'dates-passed' }); continue; }
-      const before = errors.length;
-      const { best, monthPrices } = await scanTrip(trip, { client, currency, errors });
-      if (errors.length > before) sources.travelpayouts = 'partial';
-      if (!best) { tripResults.push({ ...base, status: 'no-data' }); continue; }
       const key = `trip:${trip.id}:${trip.from.join('')}-${trip.to.join('')}-${trip.returnTo.join('')}`;
+      const entry = plan.trips[trip.id];
+      const sameTrip = entry && entry.sig === tripSignature(trip);
+      const { hours, reason } = checkInterval({ trip, obs: history[key] || [], last: sameTrip ? entry.lastSummary : null, now, cfg: pcfg });
+      const planRow = { id: trip.id, name: trip.name, every: everyText(hours, pcfg), reason, checkedThisRun: false, skipped: [], lastChecked: entry?.lastChecked || null };
+
+      if (!isDue({ entry, trip, hours, now }) && entry.lastSummary) {
+        tripResults.push({ ...entry.lastSummary, checkedAt: entry.lastChecked });
+        if (entry.lastDeal) deals.push({ ...entry.lastDeal, carried: true });
+        planTrips.push({ ...planRow, skipped: entry.skipped || [] });
+        continue;
+      }
+
+      const pick = chooseAirports({ trip, entry: sameTrip ? entry : null, now, cfg: pcfg });
+      const before = errors.length;
+      const { best, monthPrices, candidates } = await scanTrip({ ...trip, from: pick.from, to: pick.to }, { client, currency, errors });
+      if (errors.length > before) sources.travelpayouts = 'partial';
+      const next = sameTrip ? entry : { full: [] };
+      next.sig = tripSignature(trip);
+      next.lastChecked = now.toISOString();
+      next.skipped = [...pick.skipped.from, ...pick.skipped.to];
+      if (pick.full && candidates.length) recordFull(next, candidates, now);
+      plan.trips[trip.id] = next;
+      checkedNow.add(trip.id);
+      planTrips.push({ ...planRow, checkedThisRun: true, skipped: next.skipped, lastChecked: next.lastChecked });
+
+      if (!best) {
+        next.lastSummary = { ...base, status: 'no-data' };
+        next.lastDeal = null;
+        tripResults.push({ ...next.lastSummary, checkedAt: next.lastChecked });
+        continue;
+      }
       const typical = typicalPrice({ history: history[key] || [], monthPrices });
       recordObservation(history, key, best.price, now);
       const deal = isDeal(best.price, typical, threshold) || (trip.maxPrice != null && best.price <= trip.maxPrice);
@@ -147,65 +186,147 @@ export async function runScan({ config, trips: tripsFile, state, env = {}, fetch
         twoTickets: best.twoTickets,
         link: googleFlightsLink(best.originAirport, best.destAirport, best.departureAt, best.returnAt, best.returnAirport),
         bookLink: best.link,
+        google: sameTrip ? entry.lastSummary?.google || null : null,
       };
-      tripResults.push(summary);
+      tripResults.push({ ...summary, checkedAt: next.lastChecked });
+      next.lastSummary = summary;
+      next.lastDeal = null;
       if (deal) {
-        deals.push({
+        const d = {
           source: 'travelpayouts', tripId: trip.id, tripName: trip.name, destinationName: trip.name, country: null,
           destAirport: summary.destAirport, originAirport: summary.originAirport, returnAirport: summary.returnAirport,
           price: summary.bestPrice, typicalPrice: typical, discountPercent: summary.discountPercent,
           underYourPrice: summary.underYourPrice, outboundDate: summary.outboundDate, returnDate: summary.returnDate,
           stops: summary.stops, airline: summary.airline, twoTickets: summary.twoTickets,
           link: summary.link, bookLink: summary.bookLink, onTrip: true, openJaw: trip.openJaw,
-        });
+        };
+        deals.push(d);
+        next.lastDeal = d;
       }
     }
   } else {
     for (const trip of trips) tripResults.push({ ...trip, status: trip.paused ? 'paused' : trip.expired ? 'dates-passed' : 'no-data' });
   }
 
-  // 2) Google Flights via SerpApi: the daily deals feed, then confirm trip deals.
-  const serpKey = env.SERPAPI_KEY;
+  // 2) Google Flights via SerpApi, paced so the month's allowance lasts:
+  //    the deals list from all home airports (1 search, once a day), then double-checks of
+  //    likely deals, then an occasional check of a trip's usual price, most-watched trips first.
+  const serpKey = env.SERPAPI_KEY?.trim();
   const sc = config.serpapi || {};
   const budget = sc.monthlyBudget ?? 200;
+  const allowance = googleAllowance({ used: usage[monthKey(now)] || 0, budget, now, cfg: pcfg });
+  let usedThisRun = 0;
+  const canSearch = () => usedThisRun < allowance && budgetLeft(usage, budget, now) > 0;
+  const googleSearch = async (fn) => { spend(usage, 1, now); usedThisRun++; return fn(); };
+  const googleUse = { feed: 0, confirm: 0, usual: 0 };
+  const keyHint = (e) => (/invalid api key/i.test(e.message)
+    ? ` (the saved key is ${serpKey.length} characters long; SerpApi keys are usually 64, so it may be cut off or have extra text)`
+    : '');
   if (sc.enabled !== false && serpKey) {
     sources.google = 'ok';
-    for (let i = 0; i < (sc.dealsFeedPerRun ?? 1) && budgetLeft(usage, budget, now) > 0; i++) {
+    if (feedDueToday(plan, now) && canSearch()) {
       try {
-        spend(usage, 1, now);
-        const feed = await serp.dealsFeed({ homeAirports: config.homeAirports, currency, apiKey: serpKey, fetchImpl });
+        googleUse.feed++;
+        const feed = await googleSearch(() => serp.dealsFeed({ homeAirports: config.homeAirports, currency, apiKey: serpKey, fetchImpl }));
+        plan.feedDay = today;
+        plan.feed = [];
         for (const d of feed) {
           const trip = trips.find((t) => !t.paused && !t.expired
             && t.to.includes(d.destAirport) && t.from.includes(d.originAirport) && t.returnTo.includes(d.originAirport)
             && inWindow(d.outboundDate, t) && (!d.returnDate || nightsOk(t, d.outboundDate, d.returnDate)));
           if (trip || (d.discountPercent ?? 0) >= (config.minDiscountPercent ?? 25)) {
-            deals.push({ ...d, returnAirport: d.originAirport, onTrip: Boolean(trip), tripId: trip?.id || null, tripName: trip?.name || null });
+            const x = { ...d, returnAirport: d.originAirport, onTrip: Boolean(trip), tripId: trip?.id || null, tripName: trip?.name || null };
+            deals.push(x);
+            plan.feed.push(x);
           }
         }
       } catch (e) {
-        errors.push(`Google deals feed: ${e.message}`);
+        errors.push(`Google deals feed: ${e.message}${keyHint(e)}`);
         sources.google = 'partial';
       }
+    } else if (plan.feedDay === today) {
+      // Already fetched today: show this morning's list again without another search.
+      for (const x of plan.feed || []) deals.push({ ...x, carried: true });
     }
     const toConfirm = deals
-      .filter((d) => d.source === 'travelpayouts')
+      .filter((d) => d.source === 'travelpayouts' && !d.carried)
       .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
       .slice(0, sc.confirmPerRun ?? 2);
+    plan.confirmed ||= {};
+    for (const [id, c] of Object.entries(plan.confirmed)) if (daysBetween(c.day, today) > 3) delete plan.confirmed[id];
     for (const d of toConfirm) {
-      if (budgetLeft(usage, budget, now) <= 0) break;
+      // Already double-checked in the last 3 days: reuse that answer instead of searching again.
+      const cached = plan.confirmed[dealId(d)];
+      if (cached) {
+        d.google = cached.pi;
+        if (cached.pi.typicalRange && cached.pi.lowestPrice != null) d.confirmed = cached.pi.lowestPrice < cached.pi.typicalRange[0];
+        if (cached.pi.link) d.link = cached.pi.link;
+        continue;
+      }
+      if (!canSearch()) break;
       try {
-        spend(usage, 1, now);
-        const pi = d.openJaw
-          ? await serp.multiCityPrice({
+        googleUse.confirm++;
+        const pi = await googleSearch(() => (d.openJaw
+          ? serp.multiCityPrice({
             legs: [{ from: d.originAirport, to: d.destAirport, date: d.outboundDate }, { from: d.destAirport, to: d.returnAirport, date: d.returnDate }],
             currency, apiKey: serpKey, fetchImpl,
           })
-          : await serp.priceInsight({ from: d.originAirport, to: d.destAirport, outboundDate: d.outboundDate, returnDate: d.returnDate, currency, apiKey: serpKey, fetchImpl });
+          : serp.priceInsight({ from: d.originAirport, to: d.destAirport, outboundDate: d.outboundDate, returnDate: d.returnDate, currency, apiKey: serpKey, fetchImpl })));
         d.google = pi;
+        plan.confirmed[dealId(d)] = { day: today, pi };
         if (pi.typicalRange && pi.lowestPrice != null) d.confirmed = pi.lowestPrice < pi.typicalRange[0];
         if (pi.link) d.link = pi.link;
+        const t = tripResults.find((x) => x.id === d.tripId);
+        const googleNote = { level: pi.priceLevel, lowest: pi.lowestPrice, range: pi.typicalRange, checked: today };
+        if (t) t.google = googleNote;
+        if (plan.trips[d.tripId]) {
+          plan.trips[d.tripId].lastGoogle = today;
+          if (plan.trips[d.tripId].lastSummary) plan.trips[d.tripId].lastSummary.google = googleNote;
+          plan.trips[d.tripId].lastDeal = d;
+        }
       } catch (e) {
-        errors.push(`Google check for ${d.tripName}: ${e.message}`);
+        errors.push(`Google check for ${d.tripName}: ${e.message}${keyHint(e)}`);
+        sources.google = 'partial';
+        if (/invalid api key/i.test(e.message)) break;
+      }
+    }
+    // Spare searches: ask Google what a trip usually costs, for trips checked this run that
+    // have not had a Google look in a week (two weeks for steady ones), most-watched first.
+    const spare = tripResults
+      .filter((t) => checkedNow.has(t.id) && t.status === 'normal' && t.outboundDate && !t.twoTickets)
+      .filter((t) => {
+        const e = plan.trips[t.id];
+        const gap = (planTrips.find((p) => p.id === t.id)?.every || '').includes('days') ? 14 : (pcfg.googleEveryDays ?? 7);
+        return !e?.lastGoogle || daysBetween(e.lastGoogle, today) >= gap;
+      })
+      .sort((a, b) => a.earliest.localeCompare(b.earliest));
+    for (const t of spare) {
+      if (!canSearch() || sources.google === 'partial') break;
+      try {
+        googleUse.usual++;
+        const pi = await googleSearch(() => serp.priceInsight({ from: t.originAirport, to: t.destAirport, outboundDate: t.outboundDate, returnDate: t.returnDate, currency, apiKey: serpKey, fetchImpl }));
+        const e = plan.trips[t.id];
+        e.lastGoogle = today;
+        t.google = { level: pi.priceLevel, lowest: pi.lowestPrice, range: pi.typicalRange, checked: today };
+        e.lastSummary.google = t.google;
+        if (pi.priceLevel === 'low' && Number.isFinite(pi.lowestPrice)) {
+          // Google says this route is cheap right now: treat it as a good time to book.
+          const d = {
+            source: 'google', tripId: t.id, tripName: t.name, destinationName: t.name, country: null,
+            destAirport: t.destAirport, originAirport: t.originAirport, returnAirport: t.originAirport,
+            price: pi.lowestPrice, typicalPrice: pi.typicalRange ? Math.round((pi.typicalRange[0] + pi.typicalRange[1]) / 2) : t.typicalPrice,
+            discountPercent: pi.typicalRange ? discountPercent(pi.lowestPrice, Math.round((pi.typicalRange[0] + pi.typicalRange[1]) / 2)) : null,
+            outboundDate: t.outboundDate, returnDate: t.returnDate, stops: null, airline: null, twoTickets: false,
+            link: pi.link || t.link, onTrip: true, confirmed: true,
+          };
+          deals.push(d);
+          e.lastDeal = d;
+          Object.assign(t, { status: 'deal' });
+          e.lastSummary.status = 'deal';
+        }
+      } catch (e) {
+        errors.push(`Google usual-price check for ${t.name}: ${e.message}${keyHint(e)}`);
+        sources.google = 'partial';
       }
     }
   }
@@ -225,12 +346,12 @@ export async function runScan({ config, trips: tripsFile, state, env = {}, fetch
   }
 
   // 3) New-deal bookkeeping, sorting and alerts.
-  const today = todayISO(now);
   for (const d of deals) {
     d.id = dealId(d);
-    if (!seen[d.id]) seen[d.id] = today;
+    const before = seen[d.id];
+    if (!before) seen[d.id] = today;
     d.firstSeen = seen[d.id];
-    d.isNew = d.firstSeen === today;
+    d.isNew = !before; // only alert the first time a deal shows up, even with two checks a day
   }
   for (const [id, day] of Object.entries(seen)) if (daysBetween(day, today) > 60) delete seen[id];
 
@@ -271,11 +392,21 @@ export async function runScan({ config, trips: tripsFile, state, env = {}, fetch
     googleSearchesThisMonth: usage[today.slice(0, 7)] || 0,
     googleMonthlyBudget: budget,
     travelpayoutsCalls: client ? client.calls() : 0,
+    alerts: Boolean(env.NTFY_TOPIC && String(env.NTFY_TOPIC).trim()),
+    plan: {
+      runsPerDay: pcfg.runsPerDay ?? 2,
+      schedule: pcfg.scheduleText || 'about 6 AM and 6 PM New York time',
+      googleAllowanceThisRun: serpKey ? allowance : 0,
+      googleUsedThisRun: usedThisRun,
+      googleUse,
+      tripsChecked: checkedNow.size,
+      trips: planTrips,
+    },
     deals: finalDeals,
     trips: tripResults,
     errors,
   };
-  return { output, state: { history, seen, usage }, notifications };
+  return { output, state: { history, seen, usage, plan }, notifications };
 }
 
 export async function sendNotifications(notifications, { topic, server = 'https://ntfy.sh', fetchImpl = fetch }) {
@@ -310,13 +441,14 @@ async function main() {
     history: await readJSON(path.join(root, 'state/history.json'), {}),
     seen: await readJSON(path.join(root, 'state/seen.json'), {}),
     usage: await readJSON(path.join(root, 'state/usage.json'), {}),
+    plan: await readJSON(path.join(root, 'state/plan.json'), {}),
   };
   let runConfig = config;
   if (demo) {
     const { fixtureFetch } = await import('../test/fixture-fetch.mjs');
     fetchImpl = fixtureFetch(path.join(root, 'test/fixtures'));
     env = { TRAVELPAYOUTS_TOKEN: 'demo', SERPAPI_KEY: 'demo' };
-    state = { history: {}, seen: {}, usage: {} };
+    state = { history: {}, seen: {}, usage: {}, plan: {} };
     runConfig = { ...config, travelpayouts: { ...config.travelpayouts, pauseMs: 0 } };
   }
 
@@ -330,6 +462,7 @@ async function main() {
     await writeFile(path.join(root, 'state/history.json'), JSON.stringify(next.history) + '\n');
     await writeFile(path.join(root, 'state/seen.json'), JSON.stringify(next.seen) + '\n');
     await writeFile(path.join(root, 'state/usage.json'), JSON.stringify(next.usage) + '\n');
+    await writeFile(path.join(root, 'state/plan.json'), JSON.stringify(next.plan) + '\n');
     if (process.env.NTFY_TOPIC && notifications.length) {
       try {
         await sendNotifications(notifications, { topic: process.env.NTFY_TOPIC, server: process.env.NTFY_SERVER || undefined });

@@ -62,3 +62,16 @@ dialog { width: min(560px, 94vw); max-height: 92vh; border: 1px solid var(--line
 dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .error { color: #c0392b; font-size: 14px; }
 .danger { color: #c0392b; }
+.big { font-size: 21px; margin-bottom: 12px; }
+.field select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font-size: 16px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg); color: var(--text); font-weight: 400; }
+.actions select { padding: 6px; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 14px; font-weight: 400; background: var(--bg); }
+.chip:has(input:checked) { border-color: var(--accent); background: var(--deal-bg); }
+.chip input { margin: 0; }
+.btn.wide { width: 100%; padding: 13px; font-size: 16px; }
+.small-panel { font-size: 14px; }
+.steps li { margin: 6px 0; }
+.plan-trip { margin: 8px 0; }

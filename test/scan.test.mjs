@@ -123,8 +123,10 @@ test('a Google deal only counts for a trip inside its dates', async () => {
 test('a deal seen yesterday does not alert again today', async () => {
   const first = await scan();
   const next = await runScan({ config, trips, state: first.state, env: keys, fetchImpl: fx(), now: new Date('2027-01-02T11:00:00Z') });
-  assert.equal(next.notifications.length, 0);
-  assert.ok(next.output.deals.every((d) => !d.isNew));
+  const before = new Set(first.output.deals.map((d) => d.id));
+  assert.ok(next.output.deals.filter((d) => before.has(d.id)).every((d) => !d.isNew));
+  const titles = first.notifications.map((n) => n.title);
+  assert.ok(next.notifications.every((n) => !titles.includes(n.title)));
 });
 
 test('SerpApi budget stops Google searches when used up', async () => {
