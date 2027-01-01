@@ -2,7 +2,8 @@ name: Check fares
 
 on:
   schedule:
-    - cron: "17 11 * * *"   # every day around 6:17 AM New York time (7:17 in summer)
+    - cron: "17 11 * * *"   # around 6:17 AM New York time (7:17 in summer)
+    - cron: "17 23 * * *"   # around 6:17 PM New York time (7:17 in summer)
   workflow_dispatch: {}      # lets you run it by hand from the Actions tab
 
 permissions:
@@ -23,6 +24,9 @@ jobs:
           node-version: 22
       - name: Run tests
         run: node --test test/*.test.mjs
+      - name: Update the airport list (monthly)
+        run: node scanner/build-airports.mjs
+        continue-on-error: true
       - name: Check fares
         # To watch your trips, the check reads docs/trips.json (edited from the app).
         env:
